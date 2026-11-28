@@ -1,0 +1,32 @@
+{
+  "plane_shatter": {
+    "subtitle": "sounds.yaha.plane_shatter",
+    "sounds": [
+      "yaha:plane_shatter"
+    ]
+  },
+  "anvil_hit": {
+    "subtitle": "sounds.yaha.anvil_hit",
+    "sounds": [
+      "yaha:anvil_hit"
+    ]
+  },
+  "anvil_shatter": {
+    "subtitle": "sounds.yaha.anvil_shatter",
+    "sounds": [
+      "yaha:anvil_shatter"
+    ]
+  },
+  "trident_hit": {
+    "subtitle": "sounds.yaha.trident_hit",
+    "sounds": [
+      "yaha:trident_hit"
+    ]
+  },
+  "trident_shatter": {
+    "subtitle": "sounds.yaha.trident_shatter",
+    "sounds": [
+      "yaha:trident_shatter"
+    ]
+  }
+}

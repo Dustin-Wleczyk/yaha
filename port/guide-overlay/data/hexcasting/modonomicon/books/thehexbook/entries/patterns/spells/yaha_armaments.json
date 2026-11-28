@@ -1,0 +1,184 @@
+{
+  "category": "hexcasting:patterns/spells",
+  "condition": {
+    "advancement": "hexcasting:root",
+    "flag": "",
+    "type": "hexcasting:guide_visibility"
+  },
+  "hide_while_locked": false,
+  "icon": {
+    "id": "yaha:time_bomb"
+  },
+  "id": "hexcasting:patterns/spells/yaha_armaments",
+  "name": "yaha.page.armaments.title",
+  "pages": [
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_0",
+      "text": "guide.yaha.patterns.spells.armaments.0.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_1",
+      "type": "modonomicon:empty"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:paper_plane",
+      "input": "guide.yaha.patterns.spells.armaments.2.input",
+      "op_id": "yaha:paper_plane",
+      "output": "guide.yaha.patterns.spells.armaments.2.output",
+      "text": "guide.yaha.patterns.spells.armaments.2.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_3",
+      "text": "guide.yaha.patterns.spells.armaments.3.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_4",
+      "text": "guide.yaha.patterns.spells.armaments.4.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:paper_plane_target",
+      "input": "guide.yaha.patterns.spells.armaments.5.input",
+      "op_id": "yaha:paper_plane_target",
+      "output": "guide.yaha.patterns.spells.armaments.5.output",
+      "text": "guide.yaha.patterns.spells.armaments.5.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:time_bomb",
+      "input": "guide.yaha.patterns.spells.armaments.6.input",
+      "op_id": "yaha:time_bomb",
+      "output": "guide.yaha.patterns.spells.armaments.6.output",
+      "text": "guide.yaha.patterns.spells.armaments.6.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_7",
+      "text": "guide.yaha.patterns.spells.armaments.7.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_8",
+      "text": "guide.yaha.patterns.spells.armaments.8.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:time_bomb_pos",
+      "input": "",
+      "op_id": "yaha:time_bomb_pos",
+      "output": "guide.yaha.patterns.spells.armaments.9.output",
+      "text": "guide.yaha.patterns.spells.armaments.9.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:anvil",
+      "input": "guide.yaha.patterns.spells.armaments.10.input",
+      "op_id": "yaha:anvil",
+      "output": "guide.yaha.patterns.spells.armaments.10.output",
+      "text": "guide.yaha.patterns.spells.armaments.10.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_11",
+      "text": "guide.yaha.patterns.spells.armaments.11.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:trident",
+      "input": "guide.yaha.patterns.spells.armaments.12.input",
+      "op_id": "yaha:trident",
+      "output": "guide.yaha.patterns.spells.armaments.12.output",
+      "text": "guide.yaha.patterns.spells.armaments.12.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_13",
+      "text": "guide.yaha.patterns.spells.armaments.13.text",
+      "title": "",
+      "type": "modonomicon:text"
+    }
+  ],
+  "sort_number": 0,
+  "type": "modonomicon:content",
+  "x": 0,
+  "y": 0
+}

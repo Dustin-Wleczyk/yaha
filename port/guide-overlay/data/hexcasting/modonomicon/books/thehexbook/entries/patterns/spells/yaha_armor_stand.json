@@ -1,0 +1,181 @@
+{
+  "category": "hexcasting:patterns/spells",
+  "condition": {
+    "advancement": "hexcasting:root",
+    "flag": "",
+    "type": "hexcasting:guide_visibility"
+  },
+  "hide_while_locked": false,
+  "icon": {
+    "id": "minecraft:armor_stand"
+  },
+  "id": "hexcasting:patterns/spells/yaha_armor_stand",
+  "name": "yaha.page.armor_stand.title",
+  "pages": [
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_0",
+      "text": "guide.yaha.patterns.spells.armor_stand.0.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_1",
+      "type": "modonomicon:empty"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_toggle_arms",
+      "input": "guide.yaha.patterns.spells.armor_stand.2.input",
+      "op_id": "yaha:stand_toggle_arms",
+      "output": "",
+      "text": "guide.yaha.patterns.spells.armor_stand.2.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_toggle_base",
+      "input": "guide.yaha.patterns.spells.armor_stand.3.input",
+      "op_id": "yaha:stand_toggle_base",
+      "output": "",
+      "text": "guide.yaha.patterns.spells.armor_stand.3.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_toggle_tiny",
+      "input": "guide.yaha.patterns.spells.armor_stand.4.input",
+      "op_id": "yaha:stand_toggle_tiny",
+      "output": "",
+      "text": "guide.yaha.patterns.spells.armor_stand.4.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_rotate_yaw",
+      "input": "guide.yaha.patterns.spells.armor_stand.5.input",
+      "op_id": "yaha:stand_rotate_yaw",
+      "output": "",
+      "text": "guide.yaha.patterns.spells.armor_stand.5.text",
+      "type": "hexcasting:pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_6",
+      "type": "modonomicon:empty"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "page_7",
+      "text": "guide.yaha.patterns.spells.armor_stand.7.text",
+      "title": "",
+      "type": "modonomicon:text"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_rotate_upper",
+      "input": "guide.yaha.patterns.spells.armor_stand.8.input",
+      "output": "",
+      "patterns": [
+        {
+          "signature": "edweaqadaw",
+          "startdir": "NORTH_EAST"
+        },
+        {
+          "signature": "aweaqadawd",
+          "startdir": "NORTH_WEST"
+        }
+      ],
+      "text": "guide.yaha.patterns.spells.armor_stand.8.text",
+      "title": "guide.yaha.patterns.spells.armor_stand.8.heading",
+      "type": "hexcasting:manual_pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_rotate_middle",
+      "input": "guide.yaha.patterns.spells.armor_stand.9.input",
+      "output": "",
+      "patterns": [
+        {
+          "signature": "addweaqada",
+          "startdir": "EAST"
+        },
+        {
+          "signature": "eddweaqada",
+          "startdir": "WEST"
+        }
+      ],
+      "text": "guide.yaha.patterns.spells.armor_stand.9.text",
+      "title": "guide.yaha.patterns.spells.armor_stand.9.heading",
+      "type": "hexcasting:manual_pattern"
+    },
+    {
+      "condition": {
+        "advancement": "hexcasting:root",
+        "flag": "",
+        "type": "hexcasting:guide_visibility"
+      },
+      "id": "yaha:stand_rotate_lower",
+      "input": "guide.yaha.patterns.spells.armor_stand.10.input",
+      "output": "",
+      "patterns": [
+        {
+          "signature": "daqadawddw",
+          "startdir": "SOUTH_EAST"
+        },
+        {
+          "signature": "dwddweaqad",
+          "startdir": "SOUTH_WEST"
+        }
+      ],
+      "text": "guide.yaha.patterns.spells.armor_stand.10.text",
+      "title": "guide.yaha.patterns.spells.armor_stand.10.heading",
+      "type": "hexcasting:manual_pattern"
+    }
+  ],
+  "sort_number": 0,
+  "type": "modonomicon:content",
+  "x": 0,
+  "y": 0
+}

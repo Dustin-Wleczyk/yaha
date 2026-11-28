@@ -1,0 +1,17 @@
+{
+  "upstream": "https://github.com/TheRobbie73/yaha.git",
+  "pinned_revision": "922bfe4cece52d47a8def9947f9b18bcf676f4ad",
+  "original_notice_files": {
+    "LICENSE.txt": "ef0fe65b22ebea8f2c40589d772d9cf5d4aa69a5a53485b0af0db62dade7b200"
+  },
+  "target": {
+    "minecraft": "26.3",
+    "neoforge": "26.3.0.98",
+    "java": 25
+  },
+  "reference_rc3_jar": "yaha-0.4.2+26.3.1.dev.sha256-432103cc5d18.jar",
+  "reference_rc3_sha256": "432103cc5d187eecc60909e20575bb534bd3e667ea108081360421a3df5f5236",
+  "upstream_author_attribution": "Unnamed in the 2025 copyright line. Port credits Robbie.",
+  "locked_input_manifest": "dependency-lock.json",
+  "additional_packaged_notices": []
+}

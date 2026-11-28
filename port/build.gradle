@@ -1,0 +1,9 @@
+plugins { id 'hex.acceptance' }
+version='0.4.2+26.3.1'
+sourceSets { spectrum; mousetweaks; upstream; clientReference }
+
+apply from: rootProject.file('gradle/production-provider-lock.gradle')
+
+sourceSets.main.java.srcDir('src/client/java')
+
+apply from: rootProject.file('gradle/guide-overlay.gradle')

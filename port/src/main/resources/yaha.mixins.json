@@ -1,0 +1,1 @@
+{"required": true, "minVersion": "0.8", "package": "org.robbie.yaha.mixin", "compatibilityLevel": "JAVA_25", "mixins": ["accessors.ArmorStandAccessor"], "injectors": {"defaultRequire": 1}}

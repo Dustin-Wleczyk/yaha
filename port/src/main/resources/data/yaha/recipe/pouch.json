@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "U": "minecraft:leather",
+    "*": "hexcasting:thought_knot"
+  },
+  "pattern": [
+    "*",
+    "U"
+  ],
+  "result": {
+    "id": "yaha:pouch"
+  }
+}
