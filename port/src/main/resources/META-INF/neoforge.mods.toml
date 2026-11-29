@@ -10,7 +10,7 @@ description='''Yet Another Hex Addon: projectiles, bundles, armor stand and util
 [[dependencies.yaha]]
 modId="neoforge"
 type="required"
-versionRange="[26.3.0.98]"
+versionRange="[26.3.0.98,26.3.0.102]"
 ordering="NONE"
 side="BOTH"
 [[dependencies.yaha]]

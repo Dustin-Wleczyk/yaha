@@ -1,8 +1,8 @@
 [
   {
-    "coordinate": "org.hexcasting.addons.fixture:hexkinetics:0.7.3+26.3.1.sha256-ad8c21bd7018a3f349643c985cce3ac17767db0fe7016e300437f527e85b42f0",
-    "path": "org/hexcasting/addons/fixture/hexkinetics/0.7.3+26.3.1.sha256-ad8c21bd7018a3f349643c985cce3ac17767db0fe7016e300437f527e85b42f0/hexkinetics-0.7.3+26.3.1.sha256-ad8c21bd7018a3f349643c985cce3ac17767db0fe7016e300437f527e85b42f0.jar",
-    "sha256": "ad8c21bd7018a3f349643c985cce3ac17767db0fe7016e300437f527e85b42f0",
+    "coordinate": "org.hexcasting.addons.fixture:hexkinetics:0.7.3+26.3.1.r34.571896342cb5",
+    "path": "org/hexcasting/addons/fixture/hexkinetics/0.7.3+26.3.1.r34.571896342cb5/hexkinetics-0.7.3+26.3.1.r34.571896342cb5.jar",
+    "sha256": "571896342cb530abb7c41e36dbb3d6a454b64ef422ac21ac4b81180a9f8c3fae",
     "scope": "yaha-runtime",
     "runtimeName": "hexkinetics-0.7.3+26.3.1.jar",
     "runtimeFlag": "hexkineticsIntegration",
