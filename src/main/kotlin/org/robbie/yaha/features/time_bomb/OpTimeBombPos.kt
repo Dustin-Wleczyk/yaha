@@ -1,5 +1,6 @@
 package org.robbie.yaha.features.time_bomb
 
+import org.robbie.yaha.*
 import at.petrak.hexcasting.api.casting.asActionResult
 import at.petrak.hexcasting.api.casting.castables.ConstMediaAction
 import at.petrak.hexcasting.api.casting.eval.CastingEnvironment
@@ -13,6 +14,6 @@ object OpTimeBombPos : ConstMediaAction {
         env: CastingEnvironment
     ): List<Iota> {
         if (env !is TimeBombCastEnv) throw MishapNoTimeBomb()
-        return env.getBomb().pos.asActionResult
+        return env.getBomb().position().asActionResult
     }
 }

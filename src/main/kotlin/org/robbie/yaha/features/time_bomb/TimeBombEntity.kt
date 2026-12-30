@@ -1,40 +1,30 @@
 package org.robbie.yaha.features.time_bomb
 
+import org.robbie.yaha.*
 import at.petrak.hexcasting.api.casting.eval.vm.CastingImage
 import at.petrak.hexcasting.api.casting.eval.vm.CastingVM
 import at.petrak.hexcasting.api.casting.iota.Iota
 import at.petrak.hexcasting.api.casting.iota.IotaType
 import at.petrak.hexcasting.api.pigment.FrozenPigment
-import at.petrak.hexcasting.api.utils.asCompound
-import at.petrak.hexcasting.api.utils.getList
-import at.petrak.hexcasting.api.utils.hasCompound
-import at.petrak.hexcasting.api.utils.hasInt
-import at.petrak.hexcasting.api.utils.hasList
-import at.petrak.hexcasting.api.utils.hasLong
-import at.petrak.hexcasting.api.utils.putCompound
-import at.petrak.hexcasting.api.utils.putList
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityDimensions
-import net.minecraft.entity.EntityPose
-import net.minecraft.entity.EntityStatuses
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.projectile.ProjectileUtil
-import net.minecraft.entity.projectile.thrown.ThrownItemEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtElement
-import net.minecraft.nbt.NbtList
-import net.minecraft.particle.ItemStackParticleEffect
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.projectile.ProjectileUtil
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.particles.ItemParticleOption
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import org.robbie.yaha.YahaUtils
 import org.robbie.yaha.registry.YahaEntities
 import org.robbie.yaha.registry.YahaItems
@@ -44,18 +34,18 @@ const val DRAG = 0.9
 
 class TimeBombEntity(
     entityType: EntityType<out TimeBombEntity>,
-    world: World
-) : ThrownItemEntity(entityType, world) {
+    world: Level
+) : ThrowableItemProjectile(entityType, world) {
     constructor(
-        world: World,
-        owner: Entity?,
+        world: Level,
+        shooter: Entity?,
         hex: List<Iota>,
         media: Long,
         pigment: FrozenPigment,
         lifetime: Int,
-        pos: Vec3d
-    ) : this(YahaEntities.TIME_BOMB_ENTITY, world) {
-        this.owner = owner
+        pos: Vec3
+    ) : this(YahaEntities.TIME_BOMB_ENTITY.get(), world) {
+        this.shooter = shooter
         this.hex = hex
         this.media = media
         this.pigment = pigment
@@ -67,6 +57,9 @@ class TimeBombEntity(
     private var media: Long = 0
     var pigment = FrozenPigment.DEFAULT.get()
     private var lifetime = 0
+    private var savedAge = 0
+    private var originalHex: List<CompoundTag>? = null
+    private var originalPigment: CompoundTag? = null
 
     fun getMedia() = media
     fun setMedia(value: Long) {
@@ -75,11 +68,14 @@ class TimeBombEntity(
 
     override fun tick() {
         super.tick()
-        if (age >= lifetime) explode()
+        if (world is ServerLevel && savedAge.toLong() + age >= lifetime) {
+            explode()
+            return
+        }
 
         // check collision
-        val hitResult = ProjectileUtil.getCollision(this, ::canHit)
-        if (hitResult.type != HitResult.Type.MISS) onCollision(hitResult)
+        val hitResult = ProjectileUtil.getHitResultOnMoveVector(this, ::canHitEntity)
+        if (hitResult.type != HitResult.Type.MISS) onHit(hitResult)
 
         // update position, rotation, and velocity
         YahaUtils.pitchYawFromRotVec(velocity)?.let {
@@ -87,34 +83,34 @@ class TimeBombEntity(
             yaw = it.second
         }
         setPosition(pos.add(velocity))
-        velocity = velocity.multiply(DRAG)
+        velocity = velocity.scale(DRAG)
 
-        checkBlockCollision() // other minecraft projectiles seem to call both onCollision AND checkBlockCollision
+        applyEffectsFromBlocks() // other minecraft projectiles seem to call both onHit AND checkBlockCollision
     }
 
     private fun explode() {
-        if (world !is ServerWorld) return
+        if (world !is ServerLevel) return
 
         if (hex.isNotEmpty()) {
-            val env = TimeBombCastEnv(world as ServerWorld, this)
+            val env = TimeBombCastEnv(world as ServerLevel, this)
 
             var castingImage = CastingImage()
             val castingVM = CastingVM(castingImage, env)
-            castingVM.queueExecuteAndWrapIotas(hex, world as ServerWorld)
+            castingVM.queueExecuteAndWrapIotas(hex, world as ServerLevel)
         }
 
-        (world as? ServerWorld)?.let {
+        (world as? ServerLevel)?.let {
             it.playSound(
                 null,
                 x, y, z,
-                SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, SoundCategory.PLAYERS,
+                SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS,
                 1.0f, 0.5f
             )
-            val particleParam = ItemStackParticleEffect(
+            val particleParam = ItemParticleOption(
                 ParticleTypes.ITEM,
-                ItemStack(Items.AMETHYST_BLOCK, 1)
+                net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(ItemStack(Items.AMETHYST_BLOCK, 1))
             )
-            it.spawnParticles(
+            it.sendParticles(
                 particleParam,
                 x, y, z,
                 16,
@@ -125,68 +121,66 @@ class TimeBombEntity(
         discard()
     }
 
-    override fun canHit(entity: Entity?) = false
-    override fun canHit() = true
+    override fun canHitEntity(entity: Entity) = false
+    override fun isPickable() = true
 
-    override fun damage(source: DamageSource?, amount: Float): Boolean {
-        if (isInvulnerableTo(source)) return false
-        val entity = source?.attacker
+    override fun hurtServer(level:ServerLevel, source: DamageSource, amount: Float): Boolean {
+        if (isInvulnerableToBase(source)) return false
+        val entity = source.entity
         if (entity == null) return false
 
-        if (!world.isClient) {
-            velocity = entity.rotationVector.multiply(0.4)
+        if (!world.isClientSide()) {
+            velocity = entity.lookAngle.scale(0.4)
         }
 
         return true
     }
 
-    override fun onBlockHit(blockHitResult: BlockHitResult?) {
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
         if (blockHitResult == null) return
-        val normal = blockHitResult.side.vector
+        val normal = blockHitResult.direction.unitVec3
         val force = velocity.multiply(
             -normal.x.toDouble().absoluteValue,
             -normal.y.toDouble().absoluteValue,
             -normal.z.toDouble().absoluteValue
         )
-        velocity = velocity.add(force.multiply(1.8))
+        velocity = velocity.add(force.scale(1.8))
     }
 
-    override fun writeCustomDataToNbt(nbt: NbtCompound?) {
-        super.writeCustomDataToNbt(nbt)
-        nbt ?: return
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        super.addAdditionalSaveData(output)
+        val opaqueHex = originalHex
+        if (opaqueHex == null) output.store("Hex", IotaType.TYPED_CODEC.listOf(), hex)
+        else output.store("Hex", CompoundTag.CODEC.listOf(), opaqueHex)
+        output.putLong("Media", media)
+        val opaquePigment = originalPigment
+        if (opaquePigment == null) output.store("Pigment", FrozenPigment.CODEC, pigment)
+        else output.store("Pigment", CompoundTag.CODEC, opaquePigment)
+        output.putInt("Lifetime", lifetime)
+        output.putInt("SavedFuseAge", (savedAge.toLong() + age).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
+    }
 
-        if (hex.isNotEmpty()) {
-            val hexNbt = NbtList()
-            hex.forEach { hexNbt.add(IotaType.serialize(it)) }
-            nbt.putList("Hex", hexNbt)
+    override fun readAdditionalSaveData(input: ValueInput) {
+        super.readAdditionalSaveData(input)
+        val level = world as? ServerLevel
+        val rawHex = input.read("Hex", CompoundTag.CODEC.listOf()).orElse(emptyList())
+        originalHex = null
+        hex = if (level != null && rawHex.any { it.contains("hexcasting:type") }) {
+            LegacyTimeBombData.readHex(rawHex, level) ?: emptyList<Iota>().also { originalHex = rawHex }
+        } else {
+            input.read("Hex", IotaType.TYPED_CODEC.listOf()).orElse(emptyList())
         }
-        nbt.putLong("Media", media)
-        nbt.putCompound("Pigment", pigment.serializeToNBT())
-        nbt.putInt("Lifetime", lifetime)
+        media = input.getLongOr("Media", 0).coerceAtLeast(0)
+        val rawPigment = input.read("Pigment", CompoundTag.CODEC).orElse(null)
+        originalPigment = null
+        pigment = if (level != null && rawPigment != null && rawPigment.getCompoundOrEmpty("stack").contains("Count")) {
+            LegacyTimeBombData.readPigment(rawPigment, level) ?: FrozenPigment.DEFAULT.get().also { originalPigment = rawPigment }
+        } else {
+            input.read("Pigment", FrozenPigment.CODEC).orElseGet { FrozenPigment.DEFAULT.get() }
+        }
+        lifetime = input.getIntOr("Lifetime", 0)
+        savedAge = input.getIntOr("SavedFuseAge", 0).coerceAtLeast(0)
     }
-
-    override fun readCustomDataFromNbt(nbt: NbtCompound?) {
-        super.readCustomDataFromNbt(nbt)
-
-        hex = if (nbt?.hasList("Hex") == true && world is ServerWorld) {
-            val hexNbt = nbt.getList("Hex", NbtElement.COMPOUND_TYPE)
-            hexNbt.map { IotaType.deserialize(it.asCompound, world as ServerWorld) }
-        } else listOf()
-
-        media = if (nbt?.hasLong("Media") == true)
-            nbt.getLong("Media")
-        else 0
-
-        pigment = if (nbt?.hasCompound("Pigment") == true)
-            FrozenPigment.fromNBT(nbt.getCompound("Pigment"))
-        else FrozenPigment.DEFAULT.get()
-
-        lifetime = if (nbt?.hasInt("Lifetime") == true)
-            nbt.getInt("Lifetime")
-        else 0
-    }
-
-    override fun getDefaultItem() = YahaItems.TIME_BOMB
-    override fun getEyeHeight(pose: EntityPose?, dimensions: EntityDimensions?) = height / 2
-    override fun hasNoGravity() = true
+    override fun getDefaultItem() = YahaItems.TIME_BOMB.get()
+    override fun isNoGravity() = true
 }

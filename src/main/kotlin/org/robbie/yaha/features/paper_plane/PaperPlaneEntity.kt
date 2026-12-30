@@ -1,24 +1,25 @@
 package org.robbie.yaha.features.paper_plane
 
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityDimensions
-import net.minecraft.entity.EntityPose
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.projectile.ProjectileEntity
-import net.minecraft.entity.projectile.ProjectileUtil
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.particle.ItemStackParticleEffect
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import org.robbie.yaha.*
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityDimensions
+import net.minecraft.world.entity.Pose
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.entity.projectile.ProjectileUtil
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.particles.ItemParticleOption
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import org.robbie.yaha.YahaUtils
 import org.robbie.yaha.registry.YahaCriteria
 import org.robbie.yaha.registry.YahaDamageTypes
@@ -32,20 +33,20 @@ const val MAX_AGE = 200
 
 class PaperPlaneEntity(
     entityType: EntityType<out PaperPlaneEntity>,
-    world: World
-) : ProjectileEntity(entityType, world) {
+    world: Level
+) : Projectile(entityType, world) {
     constructor(
-        world: World,
-        owner: Entity?,
+        world: Level,
+        shooter: Entity?,
         target: Entity?,
-        pos: Vec3d
-    ) : this(YahaEntities.PAPER_PLANE_ENTITY, world) {
-        this.owner = owner
+        pos: Vec3
+    ) : this(YahaEntities.PAPER_PLANE_ENTITY.get(), world) {
+        this.shooter = shooter
         setTarget(target)
         setPosition(pos)
 
         target ?: return
-        YahaUtils.pitchYawFromRotVec(target.pos.subtract(pos))?.let {
+        YahaUtils.pitchYawFromRotVec(target.position().subtract(pos))?.let {
             pitch = it.first
             yaw = it.second
         }
@@ -57,11 +58,11 @@ class PaperPlaneEntity(
     override fun tick() {
         super.tick()
 
-        if (!world.isClient && age > MAX_AGE) shatter()
+        if (!world.isClientSide() && age > MAX_AGE) shatter()
 
         // check collision
-        val hitResult = ProjectileUtil.getCollision(this, ::canHit)
-        if (hitResult.type != HitResult.Type.MISS) onCollision(hitResult)
+        val hitResult = ProjectileUtil.getHitResultOnMoveVector(this, ::canHitEntity)
+        if (hitResult.type != HitResult.Type.MISS) onHit(hitResult)
 
         // update position, rotation, and velocity
         YahaUtils.pitchYawFromRotVec(velocity)?.let {
@@ -71,25 +72,25 @@ class PaperPlaneEntity(
 
         setPosition(pos.add(velocity))
         val accelDirection = getTarget()?.let{
-            it.eyePos.add(it.velocity).subtract(pos)
-        } ?: rotationVector
+            it.eyePosition.add(it.velocity).subtract(pos)
+        } ?: lookAngle
         velocity = velocity
-            .add(accelDirection.normalize().multiply(ACCELERATION))
-            .multiply(DRAG)
+            .add(accelDirection.normalize().scale(ACCELERATION))
+            .scale(DRAG)
 
-        checkBlockCollision() // other minecraft projectiles seem to call both onCollision AND checkBlockCollision
+        applyEffectsFromBlocks() // other minecraft projectiles seem to call both onHit AND checkBlockCollision
     }
 
-    override fun canHit(entity: Entity) = super.canHit(entity) && (entity !is PaperPlaneEntity || target == entity)
-    override fun canHit() = true
+    override fun canHitEntity(entity: Entity) = super.canHitEntity(entity) && (entity !is PaperPlaneEntity || target == entity)
+    override fun isPickable() = true
 
-    override fun damage(source: DamageSource, amount: Float): Boolean {
-        if (isInvulnerableTo(source)) return false
-        val entity = source.attacker ?: return false
+    override fun hurtServer(level:ServerLevel, source: DamageSource, amount: Float): Boolean {
+        if (isInvulnerableToBase(source)) return false
+        val entity = source.entity ?: return false
 
-        if (!world.isClient) {
-            velocity = entity.rotationVector.multiply(2.0)
-            owner = entity
+        if (!world.isClientSide()) {
+            velocity = entity.lookAngle.scale(2.0)
+            shooter = entity
             setTarget(null)
         }
 
@@ -101,8 +102,8 @@ class PaperPlaneEntity(
 
         target?.let {
             if (it.isRemoved) setTarget(null)
-        } ?: if (targetUUID != null && world is ServerWorld) {
-            setTarget((world as ServerWorld).getEntity(targetUUID))
+        } ?: if (targetUUID != null && world is ServerLevel) {
+            setTarget((world as ServerLevel).getEntity(targetUUID!!))
         } else setTarget(null)
 
         return target
@@ -113,24 +114,24 @@ class PaperPlaneEntity(
         targetUUID = entity?.uuid
     }
 
-    override fun onBlockHit(blockHitResult: BlockHitResult) {
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
         shatter()
     }
 
-    override fun onEntityHit(entityHitResult: EntityHitResult) {
+    override fun onHitEntity(entityHitResult: EntityHitResult) {
         val entity = entityHitResult.entity
-        entity.damage(world.damageSources.create(YahaDamageTypes.PAPER_PLANE, this, owner), 6f)
-        if (entity is PaperPlaneEntity && owner is ServerPlayerEntity)
-            YahaCriteria.COLLIDE_PLANES.trigger(owner as ServerPlayerEntity)
+        if(world is net.minecraft.server.level.ServerLevel) entity.hurtServer(world as net.minecraft.server.level.ServerLevel, world.damageSources().source(YahaDamageTypes.PAPER_PLANE, this, shooter), 6f)
+        if (entity is PaperPlaneEntity && shooter is ServerPlayer)
+            YahaCriteria.COLLIDE_PLANES.trigger(shooter as ServerPlayer)
 
         shatter()
     }
 
     private fun shatter() {
-        (world as? ServerWorld)?.let {
-            playSound(YahaSounds.PLANE_SHATTER, 1.0f, 1.0f + 0.2f * random.nextFloat())
-            val particleParam = ItemStackParticleEffect(ParticleTypes.ITEM, ItemStack(Items.AMETHYST_BLOCK, 1))
-            it.spawnParticles(
+        (world as? ServerLevel)?.let {
+            playSound(YahaSounds.PLANE_SHATTER.get(), 1.0f, 1.0f + 0.2f * random.nextFloat())
+            val particleParam = ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(ItemStack(Items.AMETHYST_BLOCK, 1)))
+            it.sendParticles(
                 particleParam,
                 x, y, z,
                 8,
@@ -141,20 +142,8 @@ class PaperPlaneEntity(
         discard()
     }
 
-    override fun writeCustomDataToNbt(nbt: NbtCompound) {
-        super.writeCustomDataToNbt(nbt)
-        targetUUID?.let { nbt.putUuid("Target", it) }
-    }
-
-    override fun readCustomDataFromNbt(nbt: NbtCompound) {
-        super.readCustomDataFromNbt(nbt)
-        if (nbt.containsUuid("Target")) {
-            targetUUID = nbt.getUuid("Target")
-            target = null
-        }
-    }
-
-    override fun getEyeHeight(pose: EntityPose, dimensions: EntityDimensions) = height / 2
-    override fun hasNoGravity() = true
-    override fun initDataTracker() {}
+    override fun addAdditionalSaveData(out:net.minecraft.world.level.storage.ValueOutput){super.addAdditionalSaveData(out);targetUUID?.let{out.store("Target",net.minecraft.core.UUIDUtil.CODEC,it)}}
+    override fun readAdditionalSaveData(input:net.minecraft.world.level.storage.ValueInput){super.readAdditionalSaveData(input);targetUUID=input.read("Target",net.minecraft.core.UUIDUtil.CODEC).orElse(null);target=null}
+    override fun isNoGravity() = true
+    override fun defineSynchedData(builder:net.minecraft.network.syncher.SynchedEntityData.Builder) {}
 }

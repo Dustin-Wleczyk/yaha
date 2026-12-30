@@ -1,24 +1,29 @@
 package org.robbie.yaha.features.trident
 
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.projectile.ProjectileEntity
-import net.minecraft.entity.projectile.ProjectileUtil
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.particle.ItemStackParticleEffect
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import org.robbie.yaha.*
+import net.minecraft.core.UUIDUtil
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.entity.projectile.ProjectileUtil
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.core.particles.ItemParticleOption
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import org.robbie.yaha.YahaUtils
 import org.robbie.yaha.features.paper_plane.PaperPlaneEntity
 import org.robbie.yaha.registry.YahaDamageTypes
 import org.robbie.yaha.registry.YahaEntities
 import org.robbie.yaha.registry.YahaSounds
+import java.util.UUID
 import kotlin.math.pow
 
 const val MAX_AGE = 600
@@ -27,76 +32,82 @@ const val DRAG = 0.99
 
 class TridentEntity(
     entityType: EntityType<out TridentEntity>,
-    world: World
-) : ProjectileEntity(entityType, world) {
+    world: Level
+) : Projectile(entityType, world) {
     constructor(
-        world: World,
-        owner: Entity?,
-        pos: Vec3d
-    ) : this(YahaEntities.TRIDENT_ENTITY, world) {
-        this.owner = owner
+        world: Level,
+        shooter: Entity?,
+        pos: Vec3
+    ) : this(YahaEntities.TRIDENT_ENTITY.get(), world) {
+        this.shooter = shooter
         setPosition(pos)
     }
 
     val piercedEntities = hashSetOf<Int>()
+    private val piercedIds = linkedSetOf<UUID>()
+    private var savedAge = 0
 
     override fun tick() {
         super.tick()
 
-        if (!world.isClient && age > MAX_AGE) shatter()
+        if (!world.isClientSide() && savedAge.toLong() + age > MAX_AGE) {
+            shatter()
+            return
+        }
 
-        if (velocity.lengthSquared() != 0.0) YahaUtils.pitchYawFromRotVec(velocity)?.let {
+        if (velocity.lengthSqr() != 0.0) YahaUtils.pitchYawFromRotVec(velocity)?.let {
             pitch = it.first
             yaw = it.second
         }
 
-        velocity = velocity.multiply(DRAG)
-        if (!hasNoGravity()) velocity = velocity.add(0.0, GRAVITY, 0.0)
+        velocity = velocity.scale(DRAG)
+        if (!isNoGravity()) velocity = velocity.add(0.0, GRAVITY, 0.0)
         setPosition(pos.add(velocity))
 
         while (!isRemoved) {
-            val hitResult = ProjectileUtil.getCollision(this, ::canHit)
+            val hitResult = ProjectileUtil.getHitResultOnMoveVector(this, ::canHitEntity)
             if (hitResult.type == HitResult.Type.MISS) break
-            onCollision(hitResult)
+            onHit(hitResult)
         }
 
-        checkBlockCollision()
+        applyEffectsFromBlocks()
     }
 
-    override fun onBlockHit(blockHitResult: BlockHitResult?) {
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
         shatter()
     }
 
-    override fun onEntityHit(entityHitResult: EntityHitResult) {
+    override fun onHitEntity(entityHitResult: EntityHitResult) {
         val entity = entityHitResult.entity
+        if (!piercedIds.add(entity.uuid)) return
+        piercedEntities.add(entity.id)
 
-        playSound(YahaSounds.TRIDENT_HIT, 1.0f, 1.0f + 0.2f * random.nextFloat())
+        playSound(YahaSounds.TRIDENT_HIT.get(), 1.0f, 1.0f + 0.2f * random.nextFloat())
         spawnParticles()
 
-        val damage = 20 - 20 * (velocity.lengthSquared() / 15 + 1).pow(-2)
-        if (entity !is ProjectileEntity) {
-            entity.damage(world.damageSources.create(
+        val damage = 20 - 20 * (velocity.lengthSqr() / 15 + 1).pow(-2)
+        if (entity !is Projectile) {
+            if(world is net.minecraft.server.level.ServerLevel) entity.hurtServer(world as net.minecraft.server.level.ServerLevel, world.damageSources().source(
                 YahaDamageTypes.TRIDENT,
                 this,
-                owner
+                shooter
             ), damage.toFloat())
         }
-        entity.velocity = velocity.negate()
+        entity.velocity = velocity.reverse()
 
-        piercedEntities.add(entity.id)
-        if (piercedEntities.size == 3) shatter()
+        if (piercedIds.size >= 3) shatter()
     }
 
     private fun shatter() {
-        playSound(YahaSounds.TRIDENT_SHATTER, 1.0f, 1.0f + 0.2f * random.nextFloat())
+        playSound(YahaSounds.TRIDENT_SHATTER.get(), 1.0f, 1.0f + 0.2f * random.nextFloat())
         spawnParticles()
         discard()
     }
 
     private fun spawnParticles() {
-        (world as? ServerWorld)?.let {
-            val particleParam = ItemStackParticleEffect(ParticleTypes.ITEM, ItemStack(Items.AMETHYST_BLOCK, 1))
-            it.spawnParticles(
+        (world as? ServerLevel)?.let {
+            val particleParam = ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(ItemStack(Items.AMETHYST_BLOCK, 1)))
+            it.sendParticles(
                 particleParam,
                 x, y, z,
                 8,
@@ -106,9 +117,24 @@ class TridentEntity(
         }
     }
 
-    override fun canHit() = false
-    override fun canHit(entity: Entity) = super.canHit(entity)
+    override fun isPickable() = false
+    override fun canHitEntity(entity: Entity) = super.canHitEntity(entity)
             && !piercedEntities.contains(entity.id)
-            && (entity !is PaperPlaneEntity || entity.owner != owner)
-    override fun initDataTracker() {}
+            && !piercedIds.contains(entity.uuid)
+            && (entity !is PaperPlaneEntity || entity.shooter != shooter)
+    override fun defineSynchedData(builder:net.minecraft.network.syncher.SynchedEntityData.Builder) {}
+
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        super.addAdditionalSaveData(output)
+        output.store("PiercedEntities", UUIDUtil.CODEC.listOf(), piercedIds.toList())
+        output.putInt("FlightAge", (savedAge.toLong() + age).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
+    }
+
+    override fun readAdditionalSaveData(input: ValueInput) {
+        super.readAdditionalSaveData(input)
+        piercedEntities.clear()
+        piercedIds.clear()
+        piercedIds.addAll(input.read("PiercedEntities", UUIDUtil.CODEC.listOf()).orElse(emptyList()).take(3))
+        savedAge = input.getIntOr("FlightAge", 0).coerceAtLeast(0)
+    }
 }

@@ -1,7 +1,2 @@
 package org.robbie.yaha.features.bundles
-
-import net.minecraft.client.item.TooltipData
-import net.minecraft.item.ItemStack
-import net.minecraft.util.collection.DefaultedList
-
-data class IotaBundleTooltipData(val inventory: DefaultedList<ItemStack>) : TooltipData
+class IotaBundleTooltipData(val stacks:List<net.minecraft.world.item.ItemStack>):net.minecraft.world.inventory.tooltip.TooltipComponent

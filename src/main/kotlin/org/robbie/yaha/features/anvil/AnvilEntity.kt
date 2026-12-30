@@ -1,25 +1,24 @@
 package org.robbie.yaha.features.anvil
 
-import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityDimensions
-import net.minecraft.entity.EntityPose
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.projectile.ProjectileEntity
-import net.minecraft.entity.projectile.ProjectileUtil
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.particle.ItemStackParticleEffect
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import org.robbie.yaha.*
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityDimensions
+import net.minecraft.world.entity.Pose
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.entity.projectile.ProjectileUtil
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.particles.ItemParticleOption
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import org.robbie.yaha.YahaUtils
-import org.robbie.yaha.compat.SpectrumCompat
 import org.robbie.yaha.features.paper_plane.PaperPlaneEntity
 import org.robbie.yaha.registry.YahaDamageTypes
 import org.robbie.yaha.registry.YahaEntities
@@ -32,14 +31,14 @@ const val DRAG = 0.98
 
 class AnvilEntity(
     entityType: EntityType<out AnvilEntity>,
-    world: World
-) : ProjectileEntity(entityType, world) {
+    world: Level
+) : Projectile(entityType, world) {
     constructor(
-        world: World,
-        owner: Entity?,
-        pos: Vec3d
-    ) : this(YahaEntities.ANVIL_ENTITY, world) {
-        this.owner = owner
+        world: Level,
+        shooter: Entity?,
+        pos: Vec3
+    ) : this(YahaEntities.ANVIL_ENTITY.get(), world) {
+        this.shooter = shooter
         setPosition(pos)
     }
 
@@ -49,49 +48,49 @@ class AnvilEntity(
     override fun tick() {
         super.tick()
 
-        if (!world.isClient && age > MAX_AGE) shatter()
+        if (!world.isClientSide() && age > MAX_AGE) shatter()
         if (cooldown != 0) cooldown--
 
         YahaUtils.pitchYawFromRotVec(velocity)?.let {
             pitch = it.first
             yaw = it.second
         }
-        if (!hasNoGravity()) velocity = velocity.add(0.0, GRAVITY, 0.0)
+        if (!isNoGravity()) velocity = velocity.add(0.0, GRAVITY, 0.0)
         setPosition(pos.add(velocity))
-        velocity = velocity.multiply(DRAG)
+        velocity = velocity.scale(DRAG)
 
-        checkBlockCollision()
-        val hitResult = ProjectileUtil.getCollision(this, ::canHit)
-        if (hitResult.type != HitResult.Type.MISS) onCollision(hitResult)
+        applyEffectsFromBlocks()
+        val hitResult = ProjectileUtil.getHitResultOnMoveVector(this, ::canHitEntity)
+        if (hitResult.type != HitResult.Type.MISS) onHit(hitResult)
     }
 
-    override fun canHit(entity: Entity) = super.canHit(entity)
+    override fun canHitEntity(entity: Entity) = super.canHitEntity(entity)
             && entity !is AnvilEntity
             && (
             entity !is PaperPlaneEntity
-                    || entity.owner != owner
+                    || entity.shooter != shooter
             )
-    override fun canHit() = false
+    override fun isPickable() = false
 
-    override fun onBlockHit(blockHitResult: BlockHitResult) {
-        setPosition(blockHitResult.pos)
-        if (FabricLoader.getInstance().isModLoaded("spectrum")) SpectrumCompat.crush(this)
-        if (!world.isClient) shatter()
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
+        setPosition(blockHitResult.location)
+        org.robbie.yaha.SpectrumHooks.crush(this)
+        if (!world.isClientSide()) shatter()
     }
 
-    override fun onEntityHit(entityHitResult: EntityHitResult) {
+    override fun onHitEntity(entityHitResult: EntityHitResult) {
         val entity = entityHitResult.entity
         if (cooldown != 0) return
 
-        playSound(YahaSounds.ANVIL_HIT, 1.0f, 1.0f + 0.2f * random.nextFloat())
+        playSound(YahaSounds.ANVIL_HIT.get(), 1.0f, 1.0f + 0.2f * random.nextFloat())
         spawnParticles()
 
-        val damage = 20 - 20 * (velocity.lengthSquared() / 15 + 1).pow(-2)
-        if (entity !is ProjectileEntity) {
-            entity.damage(world.damageSources.create(
+        val damage = 20 - 20 * (velocity.lengthSqr() / 15 + 1).pow(-2)
+        if (entity !is Projectile) {
+            if(world is net.minecraft.server.level.ServerLevel) entity.hurtServer(world as net.minecraft.server.level.ServerLevel, world.damageSources().source(
                 YahaDamageTypes.ANVIL,
                 this,
-                owner
+                shooter
             ), damage.toFloat())
         }
         val entityVelocity = entity.velocity
@@ -100,19 +99,19 @@ class AnvilEntity(
         cooldown = 2
 
         count--
-        if (count == 0 && !world.isClient) shatter()
+        if (count == 0 && !world.isClientSide()) shatter()
     }
 
     private fun shatter() {
-        playSound(YahaSounds.ANVIL_SHATTER, 0.8f, 1.0f + 0.2f * random.nextFloat())
+        playSound(YahaSounds.ANVIL_SHATTER.get(), 0.8f, 1.0f + 0.2f * random.nextFloat())
         spawnParticles()
         discard()
     }
 
     private fun spawnParticles() {
-        (world as? ServerWorld)?.let {
-            val particleParam = ItemStackParticleEffect(ParticleTypes.ITEM, ItemStack(Items.AMETHYST_BLOCK, 1))
-            it.spawnParticles(
+        (world as? ServerLevel)?.let {
+            val particleParam = ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(ItemStack(Items.AMETHYST_BLOCK, 1)))
+            it.sendParticles(
                 particleParam,
                 x, y + 0.5, z,
                 16,
@@ -122,20 +121,9 @@ class AnvilEntity(
         }
     }
 
-    override fun writeCustomDataToNbt(nbt: NbtCompound) {
-        super.writeCustomDataToNbt(nbt)
-        nbt.putInt("Count", count)
-    }
-
-    override fun readCustomDataFromNbt(nbt: NbtCompound) {
-        super.readCustomDataFromNbt(nbt)
-        count = if (nbt.contains("Count")) {
-            nbt.getInt("Count")
-        } else 3
-    }
-
-    override fun collidesWith(other: Entity) = (other.isCollidable || other.isPushable) && !isConnectedThroughVehicle(other)
-    override fun isCollidable() = cooldown == 0
-    override fun getEyeHeight(pose: EntityPose, dimensions: EntityDimensions) = height / 2
-    override fun initDataTracker() {}
+    override fun addAdditionalSaveData(out:net.minecraft.world.level.storage.ValueOutput){super.addAdditionalSaveData(out);out.putInt("Count",count)}
+    override fun readAdditionalSaveData(input:net.minecraft.world.level.storage.ValueInput){super.readAdditionalSaveData(input);count=input.getIntOr("Count",3)}
+    override fun canCollideWith(other: Entity) = (other.canBeCollidedWith(null) || other.isPushable) && !isPassengerOfSameVehicle(other)
+    override fun canBeCollidedWith(entity: Entity?) = cooldown == 0
+    override fun defineSynchedData(builder:net.minecraft.network.syncher.SynchedEntityData.Builder) {}
 }

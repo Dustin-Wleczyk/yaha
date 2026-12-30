@@ -1,11 +1,12 @@
 package org.robbie.yaha.registry
 
+import org.robbie.yaha.*
 import at.petrak.hexcasting.api.casting.ActionRegistryEntry
 import at.petrak.hexcasting.api.casting.castables.Action
 import at.petrak.hexcasting.api.casting.math.HexDir
 import at.petrak.hexcasting.api.casting.math.HexPattern
 import at.petrak.hexcasting.common.lib.hex.HexActions
-import net.minecraft.registry.Registry
+import net.minecraft.core.Registry
 import org.robbie.yaha.Yaha
 import org.robbie.yaha.features.anvil.OpAnvil
 import org.robbie.yaha.features.armor_stand.OpStandPose
@@ -20,7 +21,8 @@ import org.robbie.yaha.features.time_bomb.OpTimeBombPos
 import org.robbie.yaha.features.trident.OpTrident
 
 object YahaActions {
-    fun register() {
+    val ACTIONS=net.neoforged.neoforge.registries.DeferredRegister.create(at.petrak.hexcasting.api.HexRegistries.ACTION,"yaha")
+ fun register(bus:net.neoforged.bus.api.IEventBus) {
         register("paper_plane", HexDir.NORTH_WEST, "wwqaqwwdw", OpPaperPlane)
         register("paper_plane_target", HexDir.NORTH_WEST, "wwqaqwwdedde", OpPaperPlaneTarget)
         register("time_bomb", HexDir.NORTH_WEST, "eewaqawee", OpTimeBomb)
@@ -41,8 +43,9 @@ object YahaActions {
         register("stand_rotate_right_arm", HexDir.WEST, "eddweaqada", OpStandPose(OpStandPose.Part.RIGHT_ARM))
         register("stand_rotate_left_leg", HexDir.SOUTH_EAST, "daqadawddw", OpStandPose(OpStandPose.Part.LEFT_LEG))
         register("stand_rotate_right_leg", HexDir.SOUTH_WEST, "dwddweaqad", OpStandPose(OpStandPose.Part.RIGHT_LEG))
+        ACTIONS.register(bus)
     }
 
     private fun register(name: String, startDir: HexDir, sig: String, action: Action) =
-        Registry.register(HexActions.REGISTRY, Yaha.id(name), ActionRegistryEntry(HexPattern.fromAngles(sig, startDir), action))
+        ACTIONS.register(name,java.util.function.Supplier { ActionRegistryEntry(HexPattern.fromAngleString(sig,startDir),action) })
 }

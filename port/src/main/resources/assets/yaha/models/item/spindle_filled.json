@@ -1,6 +1,0 @@
-{
-  "parent": "yaha:item/spindle",
-  "textures": {
-    "layer0": "yaha:item/spindle_filled"
-  }
-}
